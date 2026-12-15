@@ -1,5 +1,7 @@
 # CodeAlpha_FitnessTrackerApp
 
+Live demo: https://manishrajkarn1.github.io/CodeAlpha_FitnessTrackerApp/
+
 A simple fitness tracker for logging daily activity and seeing your progress. Built for the **CodeAlpha App Development Internship (Task 3)**.
 
 ## Features
