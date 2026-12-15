@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fitness Tracker</title>
+<meta name="claude:search" content="A fitness tracker where you log workouts by hand: activity type, minutes, calories burned and steps. A dashboard shows today's progress bars against daily goals and a 7-day bar chart. Entries and goals are saved in the browser. Similar to a simple activity log or Google Fit.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f1f5f2;--surface:#fff;--ink:#16302b;--muted:#587068;--line:#d6e2dc;--accent:#0f766e;--accent-ink:#fff;--track:#e0ebe6;--bar:#0f766e;--bar2:#cfe6df;--danger:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1c19;--surface:#172925;--ink:#e3f2ed;--muted:#97b3aa;--line:#27403a;--accent:#4fd1bd;--accent-ink:#06211d;--track:#223b35;--bar:#4fd1bd;--bar2:#2c4a43;--danger:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1c19;--surface:#172925;--ink:#e3f2ed;--muted:#97b3aa;--line:#27403a;--accent:#4fd1bd;--accent-ink:#06211d;--track:#223b35;--bar:#4fd1bd;--bar2:#2c4a43;--danger:#ff8a80;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;margin:8px 0 2px}
+h2{font-size:1.1rem;margin:0 0 12px}
+p.sub{margin:0 0 18px;color:var(--muted)}
+section{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+button,input,select{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 16px;min-height:44px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;width:100%}
+button.danger{color:var(--danger)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+label{display:block;font-size:.88rem;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:14px}
+.prog{margin-bottom:14px}
+.prog .top{display:flex;justify-content:space-between;font-size:.95rem;margin-bottom:5px}
+.prog .top span:last-child{color:var(--muted)}
+.track{height:12px;border-radius:99px;background:var(--track);overflow:hidden}
+.fill{height:100%;background:var(--bar);border-radius:99px;transition:width .3s}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.stat{background:var(--bg);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:1.25rem}
+.stat span{font-size:.82rem;color:var(--muted)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.head select{width:auto}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--muted);font-size:11px;font-family:system-ui,sans-serif}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--bg);border-radius:12px;padding:10px 12px}
+li .d{font-size:.85rem;color:var(--muted)}
+li .acts{display:flex;align-items:center;gap:6px;font-size:.88rem}
+li button{padding:6px 12px;min-height:36px}
+.empty{color:var(--muted);text-align:center;padding:14px 0}
+details summary{cursor:pointer;color:var(--muted);min-height:32px}
+@media (max-width:420px){.stats{grid-template-columns:1fr 1fr 1fr}.stat b{font-size:1.05rem}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Fitness Tracker</h1>
+  <p class="sub">Log what you did, then watch your week add up.</p>
+
+  <section>
+    <h2>Log an activity</h2>
+    <div class="grid">
+      <div><label for="type">Activity</label>
+        <select id="type"><option>Walking</option><option>Running</option><option>Cycling</option><option>Strength</option><option>Yoga</option><option>Swimming</option><option>Other</option></select></div>
+      <div><label for="date">Date</label><input type="date" id="date"></div>
+      <div><label for="mins">Duration (minutes)</label><input type="number" id="mins" min="0" inputmode="numeric" placeholder="30"></div>
+      <div><label for="cals">Calories burned</label><input type="number" id="cals" min="0" inputmode="numeric" placeholder="200"></div>
+      <div><label for="steps">Steps (optional)</label><input type="number" id="steps" min="0" inputmode="numeric" placeholder="4000"></div>
+    </div>
+    <button class="primary" id="add">Add activity</button>
+    <p id="err" role="alert" style="color:var(--danger);margin:10px 0 0"></p>
+  </section>
+
+  <section>
+    <h2>Today</h2>
+    <div id="today"></div>
+    <details><summary>Change daily goals</summary>
+      <div class="grid" style="margin:10px 0 0">
+        <div><label for="gSteps">Steps</label><input type="number" id="gSteps" min="1"></div>
+        <div><label for="gCals">Calories</label><input type="number" id="gCals" min="1"></div>
+        <div><label for="gMins">Minutes</label><input type="number" id="gMins" min="1"></div>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <div class="head"><h2 style="margin:0">Last 7 days</h2>
+      <select id="metric" aria-label="Chart metric"><option value="cals">Calories</option><option value="mins">Minutes</option><option value="steps">Steps</option></select></div>
+    <div id="chart"></div>
+    <div class="stats" id="week"></div>
+  </section>
+
+  <section>
+    <h2>History</h2>
+    <ul id="log"></ul>
+  </section>
+</main>
+<script>
+(function(){
+  var KEY="fitness:v1";
+  var data=load();
+  var confirmId=null;
+  function load(){
+    try{var s=localStorage.getItem(KEY);if(s){var v=JSON.parse(s);if(v&&Array.isArray(v.logs))return v;}}catch(e){}
+    return {logs:[],goals:{steps:8000,cals:500,mins:30}};
+  }
+  function persist(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}}
+  var $=function(id){return document.getElementById(id);};
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+  function sumDay(day){
+    var t={mins:0,cals:0,steps:0};
+    data.logs.forEach(function(l){if(l.date===day){t.mins+=l.mins;t.cals+=l.cals;t.steps+=l.steps;}});
+    return t;
+  }
+  function lastDays(n){
+    var out=[],d=new Date();
+    for(var i=n-1;i>=0;i--){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()-i);out.push(x);}
+    return out;
+  }
+  function fmt(n){return Number(n).toLocaleString("en-US");}
+
+  function renderToday(){
+    var t=sumDay(ymd(new Date())),g=data.goals;
+    var rows=[["Steps",t.steps,g.steps,""],["Calories burned",t.cals,g.cals," kcal"],["Active minutes",t.mins,g.mins," min"]];
+    $("today").innerHTML=rows.map(function(r){
+      var pct=Math.min(100,Math.round(r[1]/r[2]*100));
+      return '<div class="prog"><div class="top"><span>'+r[0]+'</span><span>'+fmt(r[1])+' of '+fmt(r[2])+r[3]+'</span></div>'+
+        '<div class="track" role="progressbar" aria-label="'+r[0]+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><div class="fill" style="width:'+pct+'%"></div></div></div>';
+    }).join("");
+  }
+  function renderChart(){
+    var m=$("metric").value,days=lastDays(7),names=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    var vals=days.map(function(d){return sumDay(ymd(d))[m];});
+    var max=Math.max.apply(null,vals.concat([1])),W=360,H=170,base=140,bw=34,gap=(W-7*bw)/8;
+    var svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Bar chart of the last 7 days">';
+    vals.forEach(function(v,i){
+      var x=gap+i*(bw+gap),h=Math.round(v/max*110),isToday=i===6;
+      svg+='<rect x="'+x+'" y="'+(base-h)+'" width="'+bw+'" height="'+Math.max(h,2)+'" rx="6" fill="'+(isToday?'var(--bar)':'var(--bar2)')+'"/>';
+      if(v>0)svg+='<text x="'+(x+bw/2)+'" y="'+(base-h-5)+'" text-anchor="middle">'+fmt(v)+'</text>';
+      svg+='<text x="'+(x+bw/2)+'" y="160" text-anchor="middle">'+names[days[i].getDay()]+'</text>';
+    });
+    svg+='<line x1="0" x2="'+W+'" y1="'+base+'" y2="'+base+'" stroke="var(--line)"/></svg>';
+    $("chart").innerHTML=svg;
+    var tot={mins:0,cals:0,steps:0},active=0;
+    days.forEach(function(d){var s=sumDay(ymd(d));tot.mins+=s.mins;tot.cals+=s.cals;tot.steps+=s.steps;if(s.mins||s.cals||s.steps)active++;});
+    $("week").innerHTML=
+      '<div class="stat"><b>'+fmt(tot.steps)+'</b><span>Steps</span></div>'+
+      '<div class="stat"><b>'+fmt(tot.cals)+'</b><span>Calories</span></div>'+
+      '<div class="stat"><b>'+fmt(tot.mins)+'</b><span>Minutes ('+active+' active days)</span></div>';
+  }
+  function renderLog(){
+    var ul=$("log");
+    if(!data.logs.length){ul.innerHTML='<div class="empty">No activities yet. Log your first one above.</div>';return;}
+    var sorted=data.logs.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;}).slice(0,15);
+    ul.innerHTML=sorted.map(function(l){
+      var acts=confirmId===l.id
+        ?'<span>Delete?</span><button class="danger" data-yes="'+l.id+'">Delete</button><button data-no="1">Keep</button>'
+        :'<button class="danger" data-del="'+l.id+'">Delete</button>';
+      return '<li><div><strong>'+esc(l.type)+'</strong><div class="d">'+esc(l.date)+' · '+fmt(l.mins)+' min · '+fmt(l.cals)+' kcal'+(l.steps?' · '+fmt(l.steps)+' steps':'')+'</div></div><span class="acts">'+acts+'</span></li>';
+    }).join("");
+    ul.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){confirmId=+b.dataset.del;renderLog();};});
+    ul.querySelectorAll("[data-no]").forEach(function(b){b.onclick=function(){confirmId=null;renderLog();};});
+    ul.querySelectorAll("[data-yes]").forEach(function(b){b.onclick=function(){
+      var id=+b.dataset.yes;data.logs=data.logs.filter(function(l){return l.id!==id;});confirmId=null;persist();render();
+    };});
+  }
+  function render(){renderToday();renderChart();renderLog();}
+
+  $("add").onclick=function(){
+    var mins=parseInt($("mins").value,10)||0,cals=parseInt($("cals").value,10)||0,steps=parseInt($("steps").value,10)||0,date=$("date").value;
+    if(!date){$("err").textContent="Pick a date.";return;}
+    if(mins<=0&&cals<=0&&steps<=0){$("err").textContent="Enter minutes, calories or steps.";return;}
+    data.logs.push({id:Date.now(),type:$("type").value,date:date,mins:mins,cals:cals,steps:steps});
+    $("mins").value="";$("cals").value="";$("steps").value="";$("err").textContent="";
+    persist();render();
+  };
+  $("metric").onchange=renderChart;
+  [["gSteps","steps"],["gCals","cals"],["gMins","mins"]].forEach(function(p){
+    var el=$(p[0]);el.value=data.goals[p[1]];
+    el.onchange=function(){var v=parseInt(el.value,10);if(v>0){data.goals[p[1]]=v;persist();renderToday();}else el.value=data.goals[p[1]];};
+  });
+  $("date").value=ymd(new Date());
+  render();
+})();
+</script>
+</body>
+</html>
